@@ -32,6 +32,17 @@ class HashTableTests(unittest.TestCase):
         self.assertEqual(table._size, original_size)
         self.assertEqual(table.get("url"), "updated")
 
+    def test_max_load_none_disables_automatic_resize(self):
+        table = HashTable(initial_capacity=4, max_load=None)
+
+        for index in range(12):
+            table.put(f"key-{index}", f"value-{index}")
+
+        self.assertEqual(table.capacity, 4)
+        for index in range(12):
+            with self.subTest(index=index):
+                self.assertEqual(table.get(f"key-{index}"), f"value-{index}")
+
     def test_colliding_keys_remain_retrievable(self):
         table = HashTable(initial_capacity=4)
         expected = {"first": "one", "second": "two"}
@@ -48,6 +59,15 @@ class HashTableTests(unittest.TestCase):
         for key, value in expected.items():
             with self.subTest(key=key):
                 self.assertEqual(table.get(key), value)
+
+    def test_get_with_probes_counts_compared_nodes(self):
+        table = HashTable(initial_capacity=1, max_load=None)
+        table.put("first", "one")
+        table.put("second", "two")
+
+        self.assertEqual(table.get_with_probes("second"), ("two", 1))
+        self.assertEqual(table.get_with_probes("first"), ("one", 2))
+        self.assertEqual(table.get_with_probes("missing"), (None, 2))
 
     def test_resize_preserves_existing_entries(self):
         table = HashTable(initial_capacity=4)

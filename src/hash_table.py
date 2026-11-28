@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 
 class _Node:
     __slots__ = ("key", "value", "next")
@@ -13,7 +15,11 @@ class _Node:
 
 
 class HashTable:
-    def __init__(self, initial_capacity: int = 8):
+    def __init__(
+        self,
+        initial_capacity: int = 8,
+        max_load: int | float | None = 0.75,
+    ):
         if (
             not isinstance(initial_capacity, int)
             or isinstance(initial_capacity, bool)
@@ -21,8 +27,17 @@ class HashTable:
             raise TypeError("initial_capacity must be an integer")
         if initial_capacity < 1:
             raise ValueError("initial_capacity must be positive")
+        if max_load is not None:
+            if (
+                not isinstance(max_load, (int, float))
+                or isinstance(max_load, bool)
+            ):
+                raise TypeError("max_load must be a positive number or None")
+            if not math.isfinite(max_load) or max_load <= 0:
+                raise ValueError("max_load must be a positive finite number or None")
 
         self.capacity = initial_capacity
+        self.max_load = max_load
         self._buckets: list[_Node | None] = [None] * self.capacity
         self._size = 0
 
@@ -48,19 +63,25 @@ class HashTable:
 
         self._buckets[index] = _Node(key, value, self._buckets[index])
         self._size += 1
-        if self._size / self.capacity > 0.75:
+        if self.max_load is not None and self._size / self.capacity > self.max_load:
             self._resize()
 
     def get(self, key: str) -> str | None:
+        value, _ = self.get_with_probes(key)
+        return value
+
+    def get_with_probes(self, key: str) -> tuple[str | None, int]:
         if not isinstance(key, str):
             raise TypeError("key must be a string")
 
         node = self._buckets[self._index(key)]
+        probes = 0
         while node is not None:
+            probes += 1
             if node.key == key:
-                return node.value
+                return node.value, probes
             node = node.next
-        return None
+        return None, probes
 
     def _resize(self) -> None:
         old_buckets = self._buckets
