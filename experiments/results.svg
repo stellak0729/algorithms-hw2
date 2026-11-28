@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520">
+<rect width="100%" height="100%" fill="white"/>
+<text x="450" y="24" text-anchor="middle" font-family="sans-serif" font-size="18">Separate-chaining probe counts</text>
+<line x1="78" y1="452.0" x2="872" y2="452.0" stroke="#dddddd"/>
+<text x="66" y="456.0" text-anchor="end" font-family="sans-serif" font-size="12">0</text>
+<line x1="78" y1="368.8" x2="872" y2="368.8" stroke="#dddddd"/>
+<text x="66" y="372.8" text-anchor="end" font-family="sans-serif" font-size="12">1</text>
+<line x1="78" y1="285.6" x2="872" y2="285.6" stroke="#dddddd"/>
+<text x="66" y="289.6" text-anchor="end" font-family="sans-serif" font-size="12">2</text>
+<line x1="78" y1="202.4" x2="872" y2="202.4" stroke="#dddddd"/>
+<text x="66" y="206.4" text-anchor="end" font-family="sans-serif" font-size="12">3</text>
+<line x1="78" y1="119.2" x2="872" y2="119.2" stroke="#dddddd"/>
+<text x="66" y="123.2" text-anchor="end" font-family="sans-serif" font-size="12">4</text>
+<line x1="78" y1="36.0" x2="872" y2="36.0" stroke="#dddddd"/>
+<text x="66" y="40.0" text-anchor="end" font-family="sans-serif" font-size="12">5</text>
+<line x1="78" y1="36" x2="78" y2="452" stroke="#333333"/>
+<line x1="78" y1="452" x2="872" y2="452" stroke="#333333"/>
+<text x="78.0" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">0.25</text>
+<text x="236.8" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">1</text>
+<text x="448.5" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">2</text>
+<text x="660.3" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">3</text>
+<text x="872.0" y="474" text-anchor="middle" font-family="sans-serif" font-size="12">4</text>
+<text x="475.0" y="504" text-anchor="middle" font-family="sans-serif" font-size="14">Load factor (alpha)</text>
+<text x="20" y="244.0" text-anchor="middle" font-family="sans-serif" font-size="14" transform="rotate(-90 20 244.0)">Average nodes compared</text>
+<polyline points="78.0,358.8 131.0,348.9 183.9,337.9 236.8,328.8 289.7,318.6 342.7,308.0 395.6,297.7 448.5,287.8 501.5,276.8 554.4,266.1 607.3,256.0 660.3,245.6 713.2,235.5 766.2,225.0 819.1,214.7 872.0,204.8" fill="none" stroke="#1769aa" stroke-width="2"/>
+<circle cx="78.0" cy="358.8" r="2.5" fill="#1769aa"/>
+<circle cx="131.0" cy="348.9" r="2.5" fill="#1769aa"/>
+<circle cx="183.9" cy="337.9" r="2.5" fill="#1769aa"/>
+<circle cx="236.8" cy="328.8" r="2.5" fill="#1769aa"/>
+<circle cx="289.7" cy="318.6" r="2.5" fill="#1769aa"/>
+<circle cx="342.7" cy="308.0" r="2.5" fill="#1769aa"/>
+<circle cx="395.6" cy="297.7" r="2.5" fill="#1769aa"/>
+<circle cx="448.5" cy="287.8" r="2.5" fill="#1769aa"/>
+<circle cx="501.5" cy="276.8" r="2.5" fill="#1769aa"/>
+<circle cx="554.4" cy="266.1" r="2.5" fill="#1769aa"/>
+<circle cx="607.3" cy="256.0" r="2.5" fill="#1769aa"/>
+<circle cx="660.3" cy="245.6" r="2.5" fill="#1769aa"/>
+<circle cx="713.2" cy="235.5" r="2.5" fill="#1769aa"/>
+<circle cx="766.2" cy="225.0" r="2.5" fill="#1769aa"/>
+<circle cx="819.1" cy="214.7" r="2.5" fill="#1769aa"/>
+<circle cx="872.0" cy="204.8" r="2.5" fill="#1769aa"/>
+<polyline points="78.0,358.4 131.0,348.0 183.9,337.6 236.8,327.2 289.7,316.8 342.7,306.4 395.6,296.0 448.5,285.6 501.5,275.2 554.4,264.8 607.3,254.4 660.3,244.0 713.2,233.6 766.2,223.2 819.1,212.8 872.0,202.4" fill="none" stroke="#73a9d8" stroke-width="2"/>
+<circle cx="78.0" cy="358.4" r="2.5" fill="#73a9d8"/>
+<circle cx="131.0" cy="348.0" r="2.5" fill="#73a9d8"/>
+<circle cx="183.9" cy="337.6" r="2.5" fill="#73a9d8"/>
+<circle cx="236.8" cy="327.2" r="2.5" fill="#73a9d8"/>
+<circle cx="289.7" cy="316.8" r="2.5" fill="#73a9d8"/>
+<circle cx="342.7" cy="306.4" r="2.5" fill="#73a9d8"/>
+<circle cx="395.6" cy="296.0" r="2.5" fill="#73a9d8"/>
+<circle cx="448.5" cy="285.6" r="2.5" fill="#73a9d8"/>
+<circle cx="501.5" cy="275.2" r="2.5" fill="#73a9d8"/>
+<circle cx="554.4" cy="264.8" r="2.5" fill="#73a9d8"/>
+<circle cx="607.3" cy="254.4" r="2.5" fill="#73a9d8"/>
+<circle cx="660.3" cy="244.0" r="2.5" fill="#73a9d8"/>
+<circle cx="713.2" cy="233.6" r="2.5" fill="#73a9d8"/>
+<circle cx="766.2" cy="223.2" r="2.5" fill="#73a9d8"/>
+<circle cx="819.1" cy="212.8" r="2.5" fill="#73a9d8"/>
+<circle cx="872.0" cy="202.4" r="2.5" fill="#73a9d8"/>
+<polyline points="78.0,431.0 131.0,411.0 183.9,389.8 236.8,369.1 289.7,348.5 342.7,327.6 395.6,307.3 448.5,286.1 501.5,265.0 554.4,243.7 607.3,223.0 660.3,202.3 713.2,180.8 766.2,160.1 819.1,139.1 872.0,117.7" fill="none" stroke="#c62828" stroke-width="2"/>
+<circle cx="78.0" cy="431.0" r="2.5" fill="#c62828"/>
+<circle cx="131.0" cy="411.0" r="2.5" fill="#c62828"/>
+<circle cx="183.9" cy="389.8" r="2.5" fill="#c62828"/>
+<circle cx="236.8" cy="369.1" r="2.5" fill="#c62828"/>
+<circle cx="289.7" cy="348.5" r="2.5" fill="#c62828"/>
+<circle cx="342.7" cy="327.6" r="2.5" fill="#c62828"/>
+<circle cx="395.6" cy="307.3" r="2.5" fill="#c62828"/>
+<circle cx="448.5" cy="286.1" r="2.5" fill="#c62828"/>
+<circle cx="501.5" cy="265.0" r="2.5" fill="#c62828"/>
+<circle cx="554.4" cy="243.7" r="2.5" fill="#c62828"/>
+<circle cx="607.3" cy="223.0" r="2.5" fill="#c62828"/>
+<circle cx="660.3" cy="202.3" r="2.5" fill="#c62828"/>
+<circle cx="713.2" cy="180.8" r="2.5" fill="#c62828"/>
+<circle cx="766.2" cy="160.1" r="2.5" fill="#c62828"/>
+<circle cx="819.1" cy="139.1" r="2.5" fill="#c62828"/>
+<circle cx="872.0" cy="117.7" r="2.5" fill="#c62828"/>
+<polyline points="78.0,431.2 131.0,410.4 183.9,389.6 236.8,368.8 289.7,348.0 342.7,327.2 395.6,306.4 448.5,285.6 501.5,264.8 554.4,244.0 607.3,223.2 660.3,202.4 713.2,181.6 766.2,160.8 819.1,140.0 872.0,119.2" fill="none" stroke="#ef8a8a" stroke-width="2"/>
+<circle cx="78.0" cy="431.2" r="2.5" fill="#ef8a8a"/>
+<circle cx="131.0" cy="410.4" r="2.5" fill="#ef8a8a"/>
+<circle cx="183.9" cy="389.6" r="2.5" fill="#ef8a8a"/>
+<circle cx="236.8" cy="368.8" r="2.5" fill="#ef8a8a"/>
+<circle cx="289.7" cy="348.0" r="2.5" fill="#ef8a8a"/>
+<circle cx="342.7" cy="327.2" r="2.5" fill="#ef8a8a"/>
+<circle cx="395.6" cy="306.4" r="2.5" fill="#ef8a8a"/>
+<circle cx="448.5" cy="285.6" r="2.5" fill="#ef8a8a"/>
+<circle cx="501.5" cy="264.8" r="2.5" fill="#ef8a8a"/>
+<circle cx="554.4" cy="244.0" r="2.5" fill="#ef8a8a"/>
+<circle cx="607.3" cy="223.2" r="2.5" fill="#ef8a8a"/>
+<circle cx="660.3" cy="202.4" r="2.5" fill="#ef8a8a"/>
+<circle cx="713.2" cy="181.6" r="2.5" fill="#ef8a8a"/>
+<circle cx="766.2" cy="160.8" r="2.5" fill="#ef8a8a"/>
+<circle cx="819.1" cy="140.0" r="2.5" fill="#ef8a8a"/>
+<circle cx="872.0" cy="119.2" r="2.5" fill="#ef8a8a"/>
+<line x1="86" y1="48" x2="110" y2="48" stroke="#1769aa" stroke-width="3"/>
+<text x="117" y="52" font-family="sans-serif" font-size="12">Success measured</text>
+<line x1="426" y1="48" x2="450" y2="48" stroke="#73a9d8" stroke-width="3"/>
+<text x="457" y="52" font-family="sans-serif" font-size="12">Success theory: 1 + alpha/2</text>
+<line x1="86" y1="68" x2="110" y2="68" stroke="#c62828" stroke-width="3"/>
+<text x="117" y="72" font-family="sans-serif" font-size="12">Failure measured</text>
+<line x1="426" y1="68" x2="450" y2="68" stroke="#ef8a8a" stroke-width="3"/>
+<text x="457" y="72" font-family="sans-serif" font-size="12">Failure theory: alpha</text>
+</svg>
