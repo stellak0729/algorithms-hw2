@@ -22,6 +22,16 @@ class HashTableTests(unittest.TestCase):
 
         self.assertEqual(table.get("url"), "updated")
 
+    def test_updating_existing_key_does_not_increase_entry_count(self):
+        table = HashTable()
+        table.put("url", "first")
+        original_size = table._size
+
+        table.put("url", "updated")
+
+        self.assertEqual(table._size, original_size)
+        self.assertEqual(table.get("url"), "updated")
+
     def test_colliding_keys_remain_retrievable(self):
         table = HashTable(initial_capacity=4)
         expected = {"first": "one", "second": "two"}
