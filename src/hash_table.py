@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 
 
 class _Node:
@@ -82,6 +83,33 @@ class HashTable:
                 return node.value, probes
             node = node.next
         return None, probes
+
+    def iter_buckets(
+        self,
+    ) -> Iterator[tuple[int, tuple[tuple[str, str], ...]]]:
+        for bucket_index, bucket in enumerate(self._buckets):
+            entries: list[tuple[str, str]] = []
+            node = bucket
+            while node is not None:
+                entries.append((node.key, node.value))
+                node = node.next
+            yield bucket_index, tuple(entries)
+
+    def hash_trace(
+        self,
+        key: str,
+    ) -> tuple[tuple[tuple[int, str, int, int], ...], int]:
+        if not isinstance(key, str):
+            raise TypeError("key must be a string")
+
+        steps: list[tuple[int, str, int, int]] = []
+        index = 0
+        for character in key:
+            previous_index = index
+            character_code = ord(character)
+            index = (index * 31 + character_code) % self.capacity
+            steps.append((previous_index, character, character_code, index))
+        return tuple(steps), index
 
     def _resize(self) -> None:
         old_buckets = self._buckets

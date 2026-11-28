@@ -1,6 +1,7 @@
 """In-memory URL shortening and expansion."""
 
 from urllib.parse import urlsplit
+from collections.abc import Iterator
 
 from src.base62 import decode, encode
 from src.hash_table import HashTable
@@ -13,21 +14,40 @@ class URLShortener:
         self._next_id = 0
 
     def shorten(self, url: str) -> str:
+        code, _ = self.shorten_with_status(url)
+        return code
+
+    def shorten_with_status(self, url: str) -> tuple[str, bool]:
         self._validate_url(url)
 
         existing_code = self._url_to_code.get(url)
         if existing_code is not None:
-            return existing_code
+            return existing_code, False
 
         code = encode(self._next_id)
         self._url_to_code.put(url, code)
         self._code_to_url.put(code, url)
         self._next_id += 1
-        return code
+        return code, True
 
     def expand(self, code: str) -> str | None:
         decode(code)
         return self._code_to_url.get(code)
+
+    @property
+    def url_table_capacity(self) -> int:
+        return self._url_to_code.capacity
+
+    def iter_url_buckets(
+        self,
+    ) -> Iterator[tuple[int, tuple[tuple[str, str], ...]]]:
+        return self._url_to_code.iter_buckets()
+
+    def url_hash_trace(
+        self,
+        url: str,
+    ) -> tuple[tuple[tuple[int, str, int, int], ...], int]:
+        return self._url_to_code.hash_trace(url)
 
     @staticmethod
     def _validate_url(url: str) -> None:
