@@ -47,6 +47,7 @@ class URLShortenerHTTPServer(ThreadingHTTPServer):
 
     def __init__(self, server_address: tuple[str, int]):
         self.shortener = URLShortener()
+        self.linear_shortener = URLShortener(table="linear")
         super().__init__(server_address, URLShortenerRequestHandler)
 
 
@@ -58,8 +59,23 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         if path == "/":
             self._send_html(HTTPStatus.OK, self._home_page())
             return
+        if path == "/linear":
+            self._send_html(
+                HTTPStatus.OK,
+                self._home_page(linear=True),
+            )
+            return
         if path == "/table":
             self._send_html(HTTPStatus.OK, self._table_page())
+            return
+        if path == "/linear/table":
+            self._send_html(
+                HTTPStatus.OK,
+                self._table_page(linear=True),
+            )
+            return
+        if path.startswith("/linear/s/"):
+            self._handle_linear_redirect(path[len("/linear/s/") :])
             return
         if path == "/api/shorten":
             self._send_json_error(
@@ -76,7 +92,10 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         if path.startswith("/") and path.count("/") == 1:
             self._handle_redirect(path[1:])
             return
-        self._send_html(HTTPStatus.NOT_FOUND, self._error_page("Not found"))
+        self._send_html(
+            HTTPStatus.NOT_FOUND,
+            self._error_page("페이지를 찾을 수 없습니다"),
+        )
 
     def do_POST(self) -> None:
         path = urlsplit(self.path).path
@@ -85,6 +104,9 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
             return
         if path == "/":
             self._handle_form_shorten()
+            return
+        if path == "/linear":
+            self._handle_form_shorten(linear=True)
             return
         if path.startswith("/api/expand/"):
             self._send_json_error(
@@ -165,12 +187,12 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
             ),
         )
 
-    def _handle_form_shorten(self) -> None:
+    def _handle_form_shorten(self, linear: bool = False) -> None:
         body = self._read_body()
         if body is None:
             self._send_html(
                 HTTPStatus.BAD_REQUEST,
-                self._error_page("Invalid request body"),
+                self._error_page("요청 본문이 올바르지 않습니다", linear=linear),
             )
             return
 
@@ -183,7 +205,7 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         except (UnicodeDecodeError, ValueError):
             self._send_html(
                 HTTPStatus.BAD_REQUEST,
-                self._error_page("Invalid form data"),
+                self._error_page("입력 형식이 올바르지 않습니다", linear=linear),
             )
             return
 
@@ -195,21 +217,33 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         if url is None:
             self._send_html(
                 HTTPStatus.BAD_REQUEST,
-                self._error_page("Enter a URL to shorten"),
+                self._error_page("원래 URL을 입력해 주세요", linear=linear),
             )
             return
 
+        shortener = (
+            self.server.linear_shortener if linear else self.server.shortener
+        )
         try:
-            code, created = self.server.shortener.shorten_with_status(url)
+            code, _ = shortener.shorten_with_status(url)
         except (TypeError, ValueError) as error:
-            self._send_html(HTTPStatus.BAD_REQUEST, self._error_page(str(error), url))
+            self._send_html(
+                HTTPStatus.BAD_REQUEST,
+                self._error_page(str(error), url, linear=linear),
+            )
             return
 
-        short_url = f"{self._public_origin()}/{code}"
-        result_message = "Short link created." if created else "Existing short link."
+        short_path = f"/linear/s/{code}" if linear else f"/{code}"
+        short_url = f"{self._public_origin()}{short_path}"
         self._send_html(
             HTTPStatus.OK,
-            self._home_page(url, result_message, code, short_url),
+            self._home_page(
+                url=url,
+                code=code,
+                short_url=short_url,
+                short_url_display=short_path,
+                linear=linear,
+            ),
         )
 
     def _handle_expand(self, code: str) -> None:
@@ -227,21 +261,30 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, (("url", url),))
 
     def _handle_redirect(self, code: str) -> None:
+        self._handle_shortener_redirect(self.server.shortener, code)
+
+    def _handle_linear_redirect(self, code: str) -> None:
+        self._handle_shortener_redirect(self.server.linear_shortener, code)
+
+    def _handle_shortener_redirect(self, shortener: URLShortener, code: str) -> None:
         if not code:
-            self._send_html(HTTPStatus.NOT_FOUND, self._error_page("Not found"))
+            self._send_html(
+                HTTPStatus.NOT_FOUND,
+                self._error_page("페이지를 찾을 수 없습니다"),
+            )
             return
         try:
-            url = self.server.shortener.expand(code)
+            url = shortener.expand(code)
         except (TypeError, ValueError):
             self._send_html(
                 HTTPStatus.BAD_REQUEST,
-                self._error_page("Invalid code"),
+                self._error_page("코드가 올바르지 않습니다"),
             )
             return
         if url is None:
             self._send_html(
                 HTTPStatus.NOT_FOUND,
-                self._error_page("Short link not found"),
+                self._error_page("단축 링크를 찾을 수 없습니다"),
             )
             return
 
@@ -302,95 +345,197 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         message: str = "",
         code: str = "",
         short_url: str = "",
+        short_url_display: str = "",
+        linear: bool = False,
     ) -> str:
-        content = [
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-            "<title>URL Shortener</title>",
-            "<style>",
-            "body{font:16px system-ui,sans-serif;max-width:760px;margin:3rem auto;",
-            "padding:0 1rem;color:#172033}label,input,button{display:block}",
-            "input{box-sizing:border-box;width:100%;padding:.75rem;margin:.5rem 0 1rem}",
-            "button{padding:.7rem 1.2rem;background:#1769aa;color:white;border:0;",
-            "border-radius:.3rem;font-size:1rem}.result{margin-top:2rem;padding:1rem;",
-            "background:#eef6fc;overflow-wrap:anywhere}.error{color:#a11}",
-            "</style></head><body><h1>URL Shortener</h1>",
-            "<form action=\"/\" method=\"post\">",
-            "<label for=\"url\">URL to shorten</label>",
-            f'<input id="url" name="url" type="url" maxlength="2048" required '
-            f'value="{self._escape(url, quote=True)}">',
-            '<button type="submit">Shorten</button></form>',
-        ]
+        title = "선형 탐지 URL 단축기" if linear else "URL 단축기"
+        action = "/linear" if linear else "/"
+        content = self._page_header(title)
+        content.extend(
+            [
+                "<main>",
+                f"<h1>{title}</h1>",
+                f'<form action="{action}" method="post">',
+                '<label for="url">원래 URL</label>',
+                f'<input id="url" name="url" type="url" maxlength="2048" required '
+                f'value="{self._escape(url, quote=True)}">',
+                '<button type="submit">줄이기</button></form>',
+            ]
+        )
         if message:
             content.append(
-                f'<section class="result"><p>{self._escape(message)}</p>'
-                f'<p>Code: <code>{self._escape(code)}</code></p>'
-                f'<p>Short link: <a href="{self._escape(short_url, quote=True)}">'
-                f'{self._escape(short_url)}</a></p></section>'
+                f'<p class="error">{self._escape(message)}</p>'
             )
-        content.append("</body></html>")
+        if code:
+            content.extend(
+                [
+                    '<section class="result">',
+                    "<h2>단축 결과</h2>",
+                    f'<p>원래 URL: <code>{self._escape(url)}</code></p>',
+                    f'<p>짧은 링크: <a href="{self._escape(short_url, quote=True)}">'
+                    f'{self._escape(short_url_display or short_url)}</a></p>',
+                    f'<p><a href="{action}">다른 URL 줄이기</a></p>',
+                    "</section>",
+                ]
+            )
+        content.extend(["</main>", "</body></html>"])
         return "".join(content)
 
-    def _table_page(self) -> str:
-        capacity = self.server.shortener.url_table_capacity
-        content = [
-            "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">",
+    def _page_header(self, title: str) -> list[str]:
+        return [
+            "<!doctype html><html lang=\"ko\"><head><meta charset=\"utf-8\">",
             "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
-            "<title>Hash Table</title><style>",
-            "body{font:15px system-ui,sans-serif;margin:2rem;color:#172033}",
-            ".buckets{display:grid;grid-template-columns:repeat(auto-fill,",
-            "minmax(320px,1fr));gap:1rem}.bucket{border:1px solid #ccd4df;",
-            "border-radius:.4rem;padding:.8rem;min-width:0}.bucket h2{font-size:1rem;",
-            "margin:0 0 .6rem}.node{border:1px solid #7e9ab8;border-radius:.3rem;",
-            "padding:.7rem;background:#f4f8fc;overflow-wrap:anywhere}.node p{margin:.3rem 0}",
-            ".arrow{text-align:center;padding:.3rem;color:#1769aa;font-weight:bold}",
-            "details{margin-top:.6rem}summary{cursor:pointer;color:#174f7a}",
-            "code{overflow-wrap:anywhere}</style></head><body>",
-            f"<h1>Hash Table ({capacity} buckets)</h1><main class=\"buckets\">",
+            f"<title>{self._escape(title)}</title>",
+            "<style>",
+            "body{font:16px system-ui,sans-serif;max-width:1100px;margin:2rem auto;",
+            "padding:0 1rem;color:#172033}nav{padding:.8rem 0 1.4rem;",
+            "border-bottom:1px solid #ccd4df}nav a{margin:0 .2rem;color:#174f7a}",
+            "main{margin:2rem 0}label,input,button{display:block}",
+            "input{box-sizing:border-box;width:100%;padding:.75rem;margin:.5rem 0 1rem}",
+            "button{padding:.7rem 1.2rem;background:#1769aa;color:white;border:0;",
+            "border-radius:.3rem;font-size:1rem;cursor:pointer}",
+            ".result{margin-top:2rem;padding:1rem;background:#eef6fc;",
+            "overflow-wrap:anywhere}.error{color:#a11}",
+            "table{width:100%;border-collapse:collapse;margin-top:1rem}",
+            "th,td{border:1px solid #ccd4df;padding:.7rem;text-align:left;",
+            "vertical-align:top}th{background:#f4f8fc}.chain{display:flex;",
+            "align-items:flex-start;gap:.45rem;overflow-x:auto}.node{min-width:250px;",
+            "border:1px solid #7e9ab8;border-radius:.3rem;padding:.7rem;",
+            "background:#f4f8fc;overflow-wrap:anywhere}.node p{margin:.35rem 0}",
+            ".arrow{padding:.5rem 0;color:#1769aa;font-weight:bold}",
+            "details{margin-top:.7rem}summary{cursor:pointer;color:#174f7a}",
+            "code{overflow-wrap:anywhere}",
+            "</style></head><body>",
+            '<nav aria-label="주 메뉴">'
+            '<a href="/">기본 홈</a> | '
+            '<a href="/table">기본 해시 테이블</a> | '
+            '<a href="/linear">선형 탐지 홈</a> | '
+            '<a href="/linear/table">선형 탐지 테이블</a>'
+            "</nav>",
         ]
-        origin = self._public_origin()
-        for bucket_index, entries in self.server.shortener.iter_url_buckets():
-            content.append(
-                f'<section class="bucket"><h2>Bucket {bucket_index}</h2>'
-            )
-            if not entries:
-                content.append('<div class="arrow">NULL</div>')
-            else:
-                for url, code in entries:
-                    steps, calculated_index = (
-                        self.server.shortener.url_hash_trace(url)
+
+    def _table_page(self, linear: bool = False) -> str:
+        shortener = (
+            self.server.linear_shortener if linear else self.server.shortener
+        )
+        capacity = shortener.url_table_capacity
+        title = "선형 탐지 해시 테이블" if linear else "해시 테이블"
+        column_title = "선형 탐지" if linear else "연결 리스트"
+        content = self._page_header(title)
+        content.extend(
+            [
+                "<main>",
+                f"<h1>{title}</h1>",
+                f"<p>버킷 수: {capacity}</p>",
+                "<table><thead><tr><th>칸</th>"
+                f"<th>{column_title}</th></tr></thead><tbody>",
+            ]
+        )
+
+        if linear:
+            for slot_index, entry in shortener.iter_linear_slots():
+                if entry is None:
+                    slot_content = "비어 있음"
+                else:
+                    url, code = entry
+                    steps, home_slot = shortener.url_hash_trace(url)
+                    slot_content = self._table_node(
+                        url,
+                        code,
+                        capacity,
+                        f"/linear/s/{code}",
+                        steps,
+                        home_slot=home_slot,
+                        probe_path=shortener.url_probe_path(url),
                     )
-                    if calculated_index != bucket_index:
-                        raise RuntimeError(
-                            "hash trace does not match the stored bucket index"
+                content.append(
+                    f"<tr><th scope=\"row\">{slot_index}</th>"
+                    f"<td>{slot_content}</td></tr>"
+                )
+        else:
+            for bucket_index, entries in shortener.iter_url_buckets():
+                if not entries:
+                    cell_content = "비어 있음"
+                else:
+                    nodes = []
+                    for url, code in entries:
+                        steps, calculated_index = shortener.url_hash_trace(url)
+                        if calculated_index != bucket_index:
+                            raise RuntimeError(
+                                "hash trace does not match the stored bucket index"
+                            )
+                        nodes.append(
+                            self._table_node(
+                                url,
+                                code,
+                                capacity,
+                                f"/{code}",
+                                steps,
+                            )
                         )
-                    short_url = f"{origin}/{code}"
-                    content.append(
-                        '<article class="node">'
-                        f'<p>Original URL key: <code>{self._escape(url)}</code></p>'
-                        f'<p>Short code: <code>{self._escape(code)}</code></p>'
-                        f'<p>Short link: <a href="{self._escape(short_url, quote=True)}">'
-                        f'{self._escape(short_url)}</a></p>'
-                        f'<details><summary>Horner hash: final bucket '
-                        f'{calculated_index} (actual bucket {bucket_index})</summary>'
-                        f'<p>Capacity: {capacity}; h starts at 0.</p><ol>'
+                    chain_items = nodes + ["NULL"]
+                    cell_content = (
+                        '<div class="chain">'
+                        + " → ".join(chain_items)
+                        + "</div>"
                     )
-                    for previous, character, character_code, result in steps:
-                        content.append(
-                            f'<li>h = ({previous} × 31 + {character_code}) '
-                            f'mod {capacity} = {result} '
-                            f'(ord(&#39;{self._escape(character)}&#39;) = '
-                            f'{character_code})</li>'
-                        )
-                    content.append("</ol></details></article>")
-                    content.append('<div class="arrow">↓</div>')
-                content[-1] = '<div class="arrow">↓ NULL</div>'
-            content.append("</section>")
-        content.append("</main></body></html>")
+                content.append(
+                    f"<tr><th scope=\"row\">{bucket_index}</th>"
+                    f"<td>{cell_content}</td></tr>"
+                )
+
+        content.extend(["</tbody></table>", "</main>", "</body></html>"])
         return "".join(content)
 
-    def _error_page(self, message: str, url: str = "") -> str:
-        return self._home_page(url, message=f"Error: {message}")
+    def _table_node(
+        self,
+        url: str,
+        code: str,
+        capacity: int,
+        short_link: str,
+        steps: tuple[tuple[int, str, int, int], ...],
+        home_slot: int | None = None,
+        probe_path: tuple[int, ...] | None = None,
+    ) -> str:
+        fields = [
+            '<article class="node">',
+            f'<p>URL: <code>{self._escape(url)}</code></p>',
+            f'<p>코드: <code>{self._escape(code)}</code></p>',
+            f'<p>짧은 링크: <a href="{self._escape(short_link, quote=True)}">'
+            f'{self._escape(short_link)}</a></p>',
+        ]
+        if home_slot is not None and probe_path is not None:
+            visited_slots = " → ".join(str(slot) for slot in probe_path)
+            fields.extend(
+                [
+                    f"<p>홈 칸: {home_slot}</p>",
+                    f"<p>들른 칸: {visited_slots}</p>",
+                ]
+            )
+
+        result = steps[-1][3] if steps else 0
+        fields.extend(
+            [
+                '<details><summary>호너 해시 계산 과정</summary>',
+                f"<p>초기값 0, 버킷 수 {capacity}, 결과 {result}</p><ol>",
+            ]
+        )
+        for previous, character, character_code, step_result in steps:
+            fields.append(
+                f"<li>&#39;{self._escape(character)}&#39;: "
+                f"({previous} * 31 + {character_code}) % {capacity} "
+                f"= {step_result}</li>"
+            )
+        fields.extend(["</ol></details>", "</article>"])
+        return "".join(fields)
+
+    def _error_page(
+        self,
+        message: str,
+        url: str = "",
+        linear: bool = False,
+    ) -> str:
+        return self._home_page(message=message, url=url, linear=linear)
 
     def _send_html(self, status: HTTPStatus, body: str) -> None:
         encoded = body.encode("utf-8")
