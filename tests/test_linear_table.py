@@ -43,6 +43,15 @@ class LinearProbingTableTests(unittest.TestCase):
             with self.subTest(index=index):
                 self.assertEqual(table.get(f"key-{index}"), f"value-{index}")
 
+    def test_max_load_must_be_less_than_one(self):
+        for max_load in (1.0, 2):
+            with self.subTest(max_load=max_load):
+                with self.assertRaises(ValueError):
+                    LinearProbingTable(max_load=max_load)
+
+    def test_default_max_load_is_one_half(self):
+        self.assertEqual(LinearProbingTable().max_load, 0.5)
+
     def test_colliding_keys_remain_retrievable(self):
         table = LinearProbingTable(initial_capacity=4)
         expected = {"first": "one", "second": "two"}
@@ -71,13 +80,14 @@ class LinearProbingTableTests(unittest.TestCase):
 
     def test_resize_preserves_existing_entries(self):
         table = LinearProbingTable(initial_capacity=4)
-        for index in range(3):
+        for index in range(2):
             table.put(f"key-{index}", f"value-{index}")
 
         original_capacity = table.capacity
-        table.put("key-3", "value-3")
+        table.put("key-2", "value-2")
 
         self.assertGreater(table.capacity, original_capacity)
+        table.put("key-3", "value-3")
         for index in range(4):
             with self.subTest(index=index):
                 self.assertEqual(table.get(f"key-{index}"), f"value-{index}")
