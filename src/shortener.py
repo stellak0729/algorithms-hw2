@@ -5,12 +5,16 @@ from collections.abc import Iterator
 
 from src.base62 import decode, encode
 from src.hash_table import HashTable
+from src.linear_table import LinearProbingTable
 
 
 class URLShortener:
-    def __init__(self):
-        self._url_to_code = HashTable()
-        self._code_to_url = HashTable()
+    def __init__(self, table: str = "chain"):
+        if table not in ("chain", "linear"):
+            raise ValueError("table must be 'chain' or 'linear'")
+        table_type = HashTable if table == "chain" else LinearProbingTable
+        self._url_to_code = table_type()
+        self._code_to_url = table_type()
         self._next_id = 0
 
     def shorten(self, url: str) -> str:
