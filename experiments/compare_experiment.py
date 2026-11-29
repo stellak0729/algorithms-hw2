@@ -15,6 +15,7 @@ from src.linear_table import LinearProbingTable
 CAPACITY = 4093
 LOAD_FACTORS = tuple(step / 10 for step in range(1, 10))
 RANDOM_SEED = 20261129
+REPETITIONS = 10
 FAILURE_QUERY_COUNT = CAPACITY
 OUTPUT_DIR = Path(__file__).resolve().parent
 
@@ -120,16 +121,18 @@ def _make_svg(rows: list[dict[str, float]]) -> str:
                 f'{plot_bottom - row[key] / y_limit * plot_height:.1f}'
                 for row in rows
             )
+            dash = ' stroke-dasharray="6 4"' if key.endswith("_theory") else ""
             parts.append(
-                f'<polyline points="{points}" fill="none" stroke="{color}" '
-                'stroke-width="2"/>'
+                f'<polyline points="{points}" fill="none" stroke="{color}"'
+                f'{dash} stroke-width="2"/>'
             )
-            for row in rows:
-                parts.append(
-                    f'<circle cx="{x_position(row["target_load_factor"], left):.1f}" '
-                    f'cy="{plot_bottom - row[key] / y_limit * plot_height:.1f}" '
-                    f'r="2.5" fill="{color}"/>'
-                )
+            if not key.endswith("_theory"):
+                for row in rows:
+                    parts.append(
+                        f'<circle cx="{x_position(row["target_load_factor"], left):.1f}" '
+                        f'cy="{plot_bottom - row[key] / y_limit * plot_height:.1f}" '
+                        f'r="2.5" fill="{color}"/>'
+                    )
 
     legend = (
         ("#1769aa", "Measured: chaining"),
@@ -139,10 +142,11 @@ def _make_svg(rows: list[dict[str, float]]) -> str:
     )
     for index, (color, label) in enumerate(legend):
         x = 170 + index * 235
+        dash = ' stroke-dasharray="6 4"' if label.startswith("Theory") else ""
         parts.extend(
             [
                 f'<line x1="{x}" y1="54" x2="{x + 22}" y2="54" '
-                f'stroke="{color}" stroke-width="3"/>',
+                f'stroke="{color}"{dash} stroke-width="3"/>',
                 f'<text x="{x + 29}" y="58" font-family="sans-serif" '
                 f'font-size="11">{label}</text>',
             ]
@@ -152,8 +156,8 @@ def _make_svg(rows: list[dict[str, float]]) -> str:
     return "\n".join(parts) + "\n"
 
 
-def run_experiment() -> list[dict[str, float]]:
-    rng = random.Random(RANDOM_SEED)
+def _run_seed(seed: int) -> list[dict[str, float]]:
+    rng = random.Random(seed)
     maximum_entries = round(CAPACITY * LOAD_FACTORS[-1])
     urls = [
         f"https://example.com/items/{index}/{rng.getrandbits(64):016x}"
@@ -226,6 +230,22 @@ def run_experiment() -> list[dict[str, float]]:
     return rows
 
 
+def run_experiment() -> list[dict[str, float]]:
+    samples = [
+        _run_seed(RANDOM_SEED + repetition)
+        for repetition in range(REPETITIONS)
+    ]
+    averaged_rows: list[dict[str, float]] = []
+    for row_index, sample_row in enumerate(samples[0]):
+        averaged_rows.append(
+            {
+                key: sum(sample[row_index][key] for sample in samples) / REPETITIONS
+                for key in sample_row
+            }
+        )
+    return averaged_rows
+
+
 def main() -> None:
     rows = run_experiment()
     csv_path = OUTPUT_DIR / "compare_results.csv"
@@ -265,18 +285,22 @@ def main() -> None:
     svg_path.write_text(_make_svg(rows), encoding="utf-8")
 
     print(
-        "target α | actual α | chain success | chain failure | "
-        "linear success | linear failure"
+        "target α | actual α | chain success | theory | chain failure | theory | "
+        "linear success | theory | linear failure | theory"
     )
-    print("-" * 87)
+    print("-" * 112)
     for row in rows:
         print(
             f'{row["target_load_factor"]:8.1f} | '
             f'{row["load_factor"]:8.4f} | '
             f'{row["chain_success_average_probes"]:13.4f} | '
+            f'{row["chain_success_theory"]:6.4f} | '
             f'{row["chain_failure_average_probes"]:13.4f} | '
+            f'{row["chain_failure_theory"]:6.4f} | '
             f'{row["linear_success_average_probes"]:14.4f} | '
-            f'{row["linear_failure_average_probes"]:14.4f}'
+            f'{row["linear_success_theory"]:6.4f} | '
+            f'{row["linear_failure_average_probes"]:14.4f} | '
+            f'{row["linear_failure_theory"]:6.4f}'
         )
     print(f"\nCSV: {csv_path}")
     print(f"SVG: {svg_path}")

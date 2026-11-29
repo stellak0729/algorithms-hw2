@@ -1,5 +1,4 @@
 import json
-import re
 import threading
 import unittest
 import urllib.error
@@ -56,8 +55,12 @@ class URLShortenerHTTPTests(unittest.TestCase):
         with self.request("GET", "/table") as response:
             body = response.read().decode("utf-8")
             self.assertEqual(response.status, 200)
-            self.assertIn("Bucket 0", body)
-            self.assertIn("NULL", body)
+            self.assertIn("<h1>해시 테이블</h1>", body)
+            self.assertIn("버킷 수: 8", body)
+            self.assertIn("<th>칸</th><th>연결 리스트</th>", body)
+            self.assertIn("비어 있음", body)
+            self.assertIn("기본 홈", body)
+            self.assertIn("선형 탐지 테이블", body)
 
     def test_form_shorten_displays_forwarded_short_link(self):
         url = "https://example.com/from-form"
@@ -76,8 +79,9 @@ class URLShortenerHTTPTests(unittest.TestCase):
             page = response.read().decode("utf-8")
 
         self.assertEqual(response.status, 200)
-        self.assertIn("Short link created.", page)
-        self.assertIn("https://mobile.example.test/0", page)
+        self.assertIn("단축 결과", page)
+        self.assertIn("원래 URL: <code>https://example.com/from-form</code>", page)
+        self.assertIn('짧은 링크: <a href="/0">/0</a>', page)
 
     def test_api_shorten_expand_and_redirect(self):
         url = "https://example.com/api?query=one#part"
@@ -131,14 +135,14 @@ class URLShortenerHTTPTests(unittest.TestCase):
 
         self.assertIn(url, page)
         self.assertIn(f"<code>{code}</code>", page)
-        self.assertIn(f"https://table.example.test/{code}", page)
-        self.assertIn("↓ NULL", page)
-        match = re.search(
-            r"final bucket (\d+) \(actual bucket (\d+)\)",
+        self.assertIn(f'href="/{code}">/{code}</a>', page)
+        self.assertIn("→ NULL", page)
+        self.assertIn("▶ 호너 해시 계산 과정", page)
+        _, calculated_index = self.server.shortener.url_hash_trace(url)
+        self.assertIn(
+            f"초기값 0, 버킷 수 8, 결과 {calculated_index}",
             page,
         )
-        self.assertIsNotNone(match)
-        self.assertEqual(match.group(1), match.group(2))
 
     def test_invalid_requests_return_400_and_unknown_codes_return_404(self):
         headers = {"Content-Type": "application/json"}
