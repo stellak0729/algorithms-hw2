@@ -10,7 +10,7 @@ class LinearProbingTable:
     def __init__(
         self,
         initial_capacity: int = 8,
-        max_load: int | float | None = 0.75,
+        max_load: int | float | None = 0.5,
     ):
         if (
             not isinstance(initial_capacity, int)
@@ -24,9 +24,11 @@ class LinearProbingTable:
                 not isinstance(max_load, (int, float))
                 or isinstance(max_load, bool)
             ):
-                raise TypeError("max_load must be a positive number or None")
-            if not math.isfinite(max_load) or max_load <= 0:
-                raise ValueError("max_load must be a positive finite number or None")
+                raise TypeError("max_load must be a number between 0 and 1 or None")
+            if not math.isfinite(max_load) or not 0 < max_load < 1:
+                raise ValueError(
+                    "max_load must be a positive finite number less than 1 or None"
+                )
 
         self.capacity = initial_capacity
         self.max_load = max_load
