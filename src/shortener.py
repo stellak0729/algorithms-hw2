@@ -47,6 +47,18 @@ class URLShortener:
     ) -> Iterator[tuple[int, tuple[tuple[str, str], ...]]]:
         return self._url_to_code.iter_buckets()
 
+    def iter_linear_slots(
+        self,
+    ) -> Iterator[tuple[int, tuple[str, str] | None]]:
+        if not isinstance(self._url_to_code, LinearProbingTable):
+            raise TypeError("linear slots are only available for linear tables")
+        return self._url_to_code.iter_slots()
+
+    def url_probe_path(self, url: str) -> tuple[int, ...]:
+        if not isinstance(self._url_to_code, LinearProbingTable):
+            raise TypeError("probe paths are only available for linear tables")
+        return self._url_to_code.probe_path(url)
+
     def url_hash_trace(
         self,
         url: str,
