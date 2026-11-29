@@ -1,4 +1,5 @@
 import json
+import re
 import threading
 import unittest
 import urllib.error
@@ -81,7 +82,10 @@ class URLShortenerHTTPTests(unittest.TestCase):
         self.assertEqual(response.status, 200)
         self.assertIn("단축 결과", page)
         self.assertIn("원래 URL: <code>https://example.com/from-form</code>", page)
-        self.assertIn('짧은 링크: <a href="/0">/0</a>', page)
+        self.assertIn(
+            '짧은 링크: <a href="https://mobile.example.test/0">/0</a>',
+            page,
+        )
 
     def test_api_shorten_expand_and_redirect(self):
         url = "https://example.com/api?query=one#part"
@@ -137,12 +141,24 @@ class URLShortenerHTTPTests(unittest.TestCase):
         self.assertIn(f"<code>{code}</code>", page)
         self.assertIn(f'href="/{code}">/{code}</a>', page)
         self.assertIn("→ NULL", page)
-        self.assertIn("▶ 호너 해시 계산 과정", page)
-        _, calculated_index = self.server.shortener.url_hash_trace(url)
-        self.assertIn(
-            f"초기값 0, 버킷 수 8, 결과 {calculated_index}",
-            page,
+        self.assertIn("호너 해시 계산 과정", page)
+        matching_rows = [
+            (int(bucket_index), contents)
+            for bucket_index, contents in re.findall(
+                r'<tr><th scope="row">(\d+)</th><td>(.*?)</td></tr>',
+                page,
+                re.DOTALL,
+            )
+            if url in contents
+        ]
+        self.assertEqual(len(matching_rows), 1)
+        bucket_index, node_contents = matching_rows[0]
+        result_match = re.search(
+            r"초기값 0, 버킷 수 8, 결과 (\d+)",
+            node_contents,
         )
+        self.assertIsNotNone(result_match)
+        self.assertEqual(int(result_match.group(1)), bucket_index)
 
     def test_invalid_requests_return_400_and_unknown_codes_return_404(self):
         headers = {"Content-Type": "application/json"}

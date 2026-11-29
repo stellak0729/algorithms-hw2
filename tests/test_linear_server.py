@@ -87,12 +87,16 @@ class LinearURLShortenerHTTPTests(unittest.TestCase):
 
         self.assertIn("단축 결과", chain_result)
         self.assertIn(f"원래 URL: <code>{url}</code>", chain_result)
-        self.assertIn('짧은 링크: <a href="/0">/0</a>', chain_result)
+        self.assertIn(
+            f'짧은 링크: <a href="{self.base_url}/0">/0</a>',
+            chain_result,
+        )
         self.assertIn("다른 URL 줄이기", chain_result)
         self.assertIn("단축 결과", linear_result)
         self.assertIn(f"원래 URL: <code>{url}</code>", linear_result)
         self.assertIn(
-            '짧은 링크: <a href="/linear/s/0">/linear/s/0</a>',
+            f'짧은 링크: <a href="{self.base_url}/linear/s/0">'
+            "/linear/s/0</a>",
             linear_result,
         )
         self.assertIn("다른 URL 줄이기", linear_result)
@@ -110,7 +114,7 @@ class LinearURLShortenerHTTPTests(unittest.TestCase):
         self.assertIn(f"URL: <code>{url}</code>", chain_table)
         self.assertIn("코드: <code>0</code>", chain_table)
         self.assertIn("짧은 링크: <a href=\"/0\">/0</a>", chain_table)
-        self.assertIn("▶ 호너 해시 계산 과정", chain_table)
+        self.assertIn("호너 해시 계산 과정", chain_table)
         self.assertIn("초기값 0, 버킷 수 8, 결과", chain_table)
         self.assertIn("비어 있음", chain_table)
         self.assertIn("→ NULL", chain_table)
@@ -133,7 +137,7 @@ class LinearURLShortenerHTTPTests(unittest.TestCase):
             f"들른 칸: {linear_home_slot} → {(linear_home_slot + 1) % 8}",
             linear_table,
         )
-        self.assertIn("▶ 호너 해시 계산 과정", linear_table)
+        self.assertIn("호너 해시 계산 과정", linear_table)
         self.assertIn("초기값 0, 버킷 수 8, 결과", linear_table)
         self.assertIn("비어 있음", linear_table)
         for navigation_label in (
