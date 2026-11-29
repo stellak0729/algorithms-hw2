@@ -233,13 +233,15 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
             )
             return
 
-        short_url = f"/linear/s/{code}" if linear else f"/{code}"
+        short_path = f"/linear/s/{code}" if linear else f"/{code}"
+        short_url = f"{self._public_origin()}{short_path}"
         self._send_html(
             HTTPStatus.OK,
             self._home_page(
                 url=url,
                 code=code,
                 short_url=short_url,
+                short_url_display=short_path,
                 linear=linear,
             ),
         )
@@ -343,6 +345,7 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         message: str = "",
         code: str = "",
         short_url: str = "",
+        short_url_display: str = "",
         linear: bool = False,
     ) -> str:
         title = "선형 탐지 URL 단축기" if linear else "URL 단축기"
@@ -370,7 +373,7 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
                     "<h2>단축 결과</h2>",
                     f'<p>원래 URL: <code>{self._escape(url)}</code></p>',
                     f'<p>짧은 링크: <a href="{self._escape(short_url, quote=True)}">'
-                    f'{self._escape(short_url)}</a></p>',
+                    f'{self._escape(short_url_display or short_url)}</a></p>',
                     f'<p><a href="{action}">다른 URL 줄이기</a></p>',
                     "</section>",
                 ]
@@ -513,7 +516,7 @@ class URLShortenerRequestHandler(BaseHTTPRequestHandler):
         result = steps[-1][3] if steps else 0
         fields.extend(
             [
-                '<details><summary>▶ 호너 해시 계산 과정</summary>',
+                '<details><summary>호너 해시 계산 과정</summary>',
                 f"<p>초기값 0, 버킷 수 {capacity}, 결과 {result}</p><ol>",
             ]
         )
