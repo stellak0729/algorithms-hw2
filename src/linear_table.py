@@ -102,6 +102,12 @@ class LinearProbingTable:
                 break
         return tuple(path)
 
+    def iter_slots(
+        self,
+    ) -> Iterator[tuple[int, tuple[str, str] | None]]:
+        for index, entry in enumerate(self._entries):
+            yield index, entry
+
     def hash_trace(
         self,
         key: str,
