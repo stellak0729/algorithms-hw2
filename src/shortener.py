@@ -59,6 +59,8 @@ class URLShortener:
             raise TypeError("url must be a string")
         if not url or not url.strip():
             raise ValueError("url must not be empty")
+        if any(character.isspace() for character in url):
+            raise ValueError("url must not contain whitespace")
         if len(url) > 2048:
             raise ValueError("url must not exceed 2048 characters")
 
